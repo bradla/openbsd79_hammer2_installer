@@ -150,6 +150,14 @@ hammer2_close_devvp(const hammer2_devvp_list_t *devvpl, struct proc *runp)
 	struct vnode *devvp;
 	struct ucred *cred = runp ? runp->p_ucred : NOCRED;
 
+	/*
+	 * The unmount path passes no proc, but vinvalbuf(V_SAVE) ends up
+	 * in VOP_FSYNC() and VOP_CLOSE(), which want curproc (as
+	 * ffs_unmount() passes).  Keep NOCRED as the credential.
+	 */
+	if (runp == NULL)
+		runp = curproc;
+
 	TAILQ_FOREACH(e, devvpl, entry) {
 		if (e->open) {
 			devvp = e->devvp;
