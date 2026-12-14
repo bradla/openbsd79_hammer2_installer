@@ -175,11 +175,6 @@ hammer2_start(struct mount *mp, int flags, struct proc *p)
 static int
 hammer2_init(struct vfsconf *vfsp)
 {
-        printf("Mmount_info=%zu args=%zu export_args=%zu\n",
-            sizeof(struct hammer2_mount_info),
-            sizeof(struct hammer2_args),
-            sizeof(struct export_args));
-
 	//KASSERT(sizeof(struct hammer2_mount_info) == sizeof(struct hammer2_args));
 	//KASSERT(sizeof(struct hammer2_mount_info) <= 160); /* union mount_info */
 

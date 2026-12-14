@@ -30,6 +30,7 @@
 #define H2_ZONE_BYTES64		(2ULL * 1024 * 1024 * 1024)
 #define H2_NUM_VOLHDRS		4
 #define H2_PBUFSIZE		65536
+#define H2_VHDRSIZE		1024	/* volume header bytes we use */
 #define H2_INODE_BYTES		1024
 #define H2_SET_COUNT		4
 #define H2_BLOCKREF_BYTES	128
@@ -455,7 +456,7 @@ h2_mount(struct open_file *f, struct h2_file *fp)
 	int i, have = 0, rc;
 	size_t sz;
 
-	vh = alloc(H2_PBUFSIZE);
+	vh = alloc(H2_VHDRSIZE);
 	sroot = alloc(H2_INODE_BYTES);
 	if (vh == NULL || sroot == NULL) {
 		rc = ENOMEM;
@@ -470,7 +471,7 @@ h2_mount(struct open_file *f, struct h2_file *fp)
 	 * partition's LBA until a volume header appears.
 	 */
 	{
-		char *cur = alloc(H2_PBUFSIZE);
+		char *cur = alloc(H2_VHDRSIZE);
 		int attempt;
 
 		if (cur == NULL) { rc = ENOMEM; goto out; }
@@ -496,18 +497,18 @@ h2_mount(struct open_file *f, struct h2_file *fp)
 				uint64_t off = (uint64_t)i << 31;	/* i * 2GB */
 				/* only the first 1KB is needed (magic, mirror_tid,
 				 * sroot_blockset all live in bytes 0x000-0x3FF) */
-				if (h2_pread(f, cur, off, 1024))
+				if (h2_pread(f, cur, off, H2_VHDRSIZE))
 					continue;
 				if (VOL_MAGIC(cur) != H2_VOLUME_ID_HBO)
 					continue;
 				if (!have || VOL_MIRROR(cur) > best_tid) {
-					memcpy(vh, cur, 1024);
+					memcpy(vh, cur, H2_VHDRSIZE);
 					best_tid = VOL_MIRROR(cur);
 					have = 1;
 				}
 			}
 		}
-		free(cur, H2_PBUFSIZE);
+		free(cur, H2_VHDRSIZE);
 	}
 	if (!have) {
 		printf("hammer2: no valid volume header\n");
@@ -535,7 +536,7 @@ h2_mount(struct open_file *f, struct h2_file *fp)
 	}
 	rc = 0;
 out:
-	if (vh) free(vh, H2_PBUFSIZE);
+	if (vh) free(vh, H2_VHDRSIZE);
 	if (sroot) free(sroot, H2_INODE_BYTES);
 	return rc;
 }
